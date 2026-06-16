@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MasterItemsController;
 
@@ -11,50 +12,48 @@ Auth::routes();
 | Home
 |--------------------------------------------------------------------------
 */
-Route::get('/', [HomeController::class, 'index']);
-Route::get('/home', [HomeController::class, 'index']);
+
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/home', [HomeController::class, 'index'])->name('home');
 
 /*
 |--------------------------------------------------------------------------
-| Master Items (CRUD CLEAN)
+| Master Items
 |--------------------------------------------------------------------------
 */
 
-// INDEX
-Route::get('/master-items', [MasterItemsController::class, 'index'])
-    ->name('master-items.index');
+// Halaman daftar item
+Route::get('/master-items', [MasterItemsController::class, 'index']);
 
-// CREATE
-Route::get('/master-items/create', [MasterItemsController::class, 'create'])
-    ->name('master-items.create');
+// Ajax search datatable
+Route::get('/master-items/search', [MasterItemsController::class, 'search']);
 
-Route::post('/master-items', [MasterItemsController::class, 'store'])
-    ->name('master-items.store');
+// Form tambah & edit
+Route::get(
+    '/master-items/form/{method}/{id?}',
+    [MasterItemsController::class, 'formView']
+);
 
-// EDIT
-Route::get('/master-items/{id}/edit', [MasterItemsController::class, 'edit'])
-    ->name('master-items.edit');
+// Submit tambah & edit
+Route::post(
+    '/master-items/form/{method}/{id?}',
+    [MasterItemsController::class, 'formSubmit']
+);
 
-Route::put('/master-items/{id}', [MasterItemsController::class, 'update'])
-    ->name('master-items.update');
+// Detail item
+Route::get(
+    '/master-items/view/{kode}',
+    [MasterItemsController::class, 'singleView']
+);
 
-// DELETE (WAJIB pakai DELETE, bukan GET)
-Route::delete('/master-items/{id}', [MasterItemsController::class, 'destroy'])
-    ->name('master-items.destroy');
+// Hapus item
+Route::get(
+    '/master-items/delete/{id}',
+    [MasterItemsController::class, 'delete']
+);
 
-/*
-|--------------------------------------------------------------------------
-| OPTIONAL FEATURES (kalau masih dipakai)
-|--------------------------------------------------------------------------
-*/
-
-// SEARCH
-Route::get('/master-items/search', [MasterItemsController::class, 'search'])
-    ->name('master-items.search');
-
-// DETAIL VIEW (kalau memang masih dipakai)
-Route::get('/master-items/view/{kode}', [MasterItemsController::class, 'singleView'])
-    ->name('master-items.view');
-
-// RANDOM UPDATE (opsional, untuk testing)
-Route::get('/master-items/update-random-data', [MasterItemsController::class, 'updateRandomData']);
+// Generate data random
+Route::get(
+    '/master-items/update-random-data',
+    [MasterItemsController::class, 'updateRandomData']
+);
