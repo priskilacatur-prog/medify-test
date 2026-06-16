@@ -1,53 +1,74 @@
-<form method="POST">
+<form action="{{ isset($item) ? route('master-items.update', $item->id) : route('master-items.store') }}"
+      method="POST"
+      enctype="multipart/form-data">
+
     @csrf
-    @if($method == 'edit')
-    <div class="form-group">
-        <label>Kode Barang</label>
-        <input type="text" class="form-control" name="kode_barang" required readonly value="{{$item->kode ?? ''}}">
-    </div>
+
+    @if(isset($item))
+        @method('PUT')
     @endif
 
-    <div class="form-group">
+    <!-- Nama -->
+    <div class="form-group mb-2">
         <label>Nama</label>
-        <input type="text" class="form-control" name="nama" required  value="{{$item->nama ?? ''}}">
+        <input type="text" class="form-control" name="nama"
+               value="{{ $item->nama ?? '' }}" required>
     </div>
 
-    <div class="form-group">
+    <!-- Harga Beli -->
+    <div class="form-group mb-2">
         <label>Harga Beli</label>
-        <input type="number" class="form-control" name="harga_beli" required  value="{{$item->harga_beli ?? ''}}">
+        <input type="number" class="form-control" name="harga_beli"
+               value="{{ $item->harga_beli ?? '' }}" required>
     </div>
 
-    <div class="form-group">
-        <label>Laba (dalam persen)</label>
-        <input type="number" class="form-control" name="laba" required  value="{{$item->laba ?? ''}}">
+    <!-- Laba -->
+    <div class="form-group mb-2">
+        <label>Laba (%)</label>
+        <input type="number" class="form-control" name="laba"
+               value="{{ $item->laba ?? '' }}" required>
     </div>
 
-    @php $selected = $item->supplier ?? ''; @endphp
-    <div class="form-group">
+    <!-- Supplier (FIX) -->
+    <div class="form-group mb-2">
         <label>Supplier</label>
-        <select class="form-control" required name="supplier">
-            <option @if($selected == '') selected @endif value="">--Pilih--</option>
-            <option @if($selected == 'Tokopaedi') selected @endif>Tokopaedi</option>
-            <option @if($selected == 'Bukulapuk') selected @endif>Bukulapuk</option>
-            <option @if($selected == 'TokoBagas') selected @endif>TokoBagas</option>
-            <option @if($selected == 'E Commurz') selected @endif>E Commurz</option>
-            <optio @if($selected == 'Blublu') selected @endif>Blublu</option>
+        <select class="form-control" name="supplier_id" required>
+            <option value="">--Pilih Supplier--</option>
+
+            <option value="1" {{ (isset($item) && $item->supplier_id == 1) ? 'selected' : '' }}>Tokopaedi</option>
+            <option value="2" {{ (isset($item) && $item->supplier_id == 2) ? 'selected' : '' }}>Bukalapak</option>
+            <option value="3" {{ (isset($item) && $item->supplier_id == 3) ? 'selected' : '' }}>TokoBagas</option>
+            <option value="4" {{ (isset($item) && $item->supplier_id == 4) ? 'selected' : '' }}>E Commurz</option>
+            <option value="5" {{ (isset($item) && $item->supplier_id == 5) ? 'selected' : '' }}>Blublu</option>
         </select>
     </div>
 
-    @php $selected = $item->jenis ?? ''; @endphp
-    <div class="form-group">
+    <!-- Jenis (FIX) -->
+    <div class="form-group mb-2">
         <label>Jenis</label>
-        <select class="form-control" required name="jenis">
-            <option @if($selected == '') selected @endif value="">--Pilih--</option>
-            <option @if($selected == 'Obat') selected @endif>Obat</option>
-            <option @if($selected == 'Alkes') selected @endif>Alkes</option>
-            <option @if($selected == 'Matkes') selected @endif>Matkes</option>
-            <optio @if($selected == 'Umum') selected @endif>Umum</option>
-            <optio @if($selected == 'ATK') selected @endif>ATK</option>
+        <select class="form-control" name="jenis_id" required>
+            <option value="">--Pilih Jenis--</option>
+
+            <option value="1" {{ (isset($item) && $item->jenis_id == 1) ? 'selected' : '' }}>Obat</option>
+            <option value="2" {{ (isset($item) && $item->jenis_id == 2) ? 'selected' : '' }}>Alkes</option>
+            <option value="3" {{ (isset($item) && $item->jenis_id == 3) ? 'selected' : '' }}>Matkes</option>
+            <option value="4" {{ (isset($item) && $item->jenis_id == 4) ? 'selected' : '' }}>Umum</option>
+            <option value="5" {{ (isset($item) && $item->jenis_id == 5) ? 'selected' : '' }}>ATK</option>
         </select>
     </div>
 
-    <button class="btn btn-primary mt-3">Submit</button>
+    <!-- Foto -->
+    <div class="form-group mb-2">
+        <label>Foto Barang</label>
+        <input type="file" class="form-control" name="foto">
+    </div>
+
+    @if(isset($item) && $item->foto)
+        <img src="{{ asset('uploads/'.$item->foto) }}" width="80">
+    @endif
+
+    <button type="submit" class="btn btn-primary mt-3">
+        Simpan
+    </button>
 
 </form>

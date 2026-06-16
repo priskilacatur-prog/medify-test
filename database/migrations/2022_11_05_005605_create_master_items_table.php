@@ -14,16 +14,16 @@ return new class extends Migration
     public function up()
     {
         Schema::create('master_items', function (Blueprint $table) {
-            $table->id();
-            $table->string('kode');
-            $table->string('nama');
-            $table->integer('harga_beli');
-            $table->integer('laba');
-            $table->string('supplier');
-            $table->string('jenis');
-            $table->timestamps();
-            $table->softDeletes();
-        });
+    $table->id();
+    $table->string('nama');
+    $table->integer('harga_beli');
+    $table->integer('laba'); // persen
+    $table->integer('harga_jual')->nullable();
+    $table->foreignId('supplier_id')->constrained('suppliers');
+    $table->foreignId('jenis_id')->constrained('jenis');
+    $table->string('foto')->nullable();
+    $table->timestamps();
+});
     }
 
     /**

@@ -3,113 +3,135 @@
 namespace App\Http\Controllers;
 
 use App\Models\MasterItem;
+use App\Models\Supplier;
+use App\Models\Jenis;
 use Illuminate\Http\Request;
 
 class MasterItemsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('master_items.index.index');
+        $query = MasterItem::with(['supplier', 'jenis']);
+
+        if ($request->filled('nama')) {
+            $query->where('nama', 'like', '%' . $request->nama . '%');
+        }
+
+        if ($request->filled('harga_min')) {
+            $query->where('harga_beli', '>=', $request->harga_min);
+        }
+
+        if ($request->filled('harga_max')) {
+            $query->where('harga_beli', '<=', $request->harga_max);
+        }
+
+        $items = $query->get();
+
+        return view('master_items.index', compact('items'));
     }
 
-    public function search(Request $request)
+    public function create()
     {
-        $kode = $request->kode;
-        $nama = $request->nama;
-        $hargamin = $request->hargamin;
-        $hargamax = $request->hargamax;
-
-        $data_search = MasterItem::query();
-
-        if (!empty($kode)) $data_search = $data_search->where('kode', $kode);
-        if (!empty($nama)) $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
-        if (!empty($hargamin)) $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
-
-        $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
-
-
-        return json_encode([
-            'status' => 200,
-            'data' => $data_search
+        return view('master_items.create', [
+            'suppliers' => Supplier::all(),
+            'jenis' => Jenis::all()
         ]);
     }
 
-    public function formView($method, $id = 0)
+    public function store(Request $request)
     {
-        if ($method == 'new') {
-            $item = [];
-        } else {
-            $item = MasterItem::find($id);
-        }
-        $data['item'] = $item;
-        $data['method'] = $method;
-        return view('master_items.form.index', $data);
-    }
+        $request->validate([
+            'nama' => 'required|string',
+            'harga_beli' => 'required|numeric',
+            'laba' => 'required|numeric',
+            'supplier_id' => 'required|exists:suppliers,id',
+            'jenis_id' => 'required|exists:jenis,id',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ]);
 
-    public function singleView($kode)
-    {
-        $data['data'] = MasterItem::where('kode', $kode)->first();
-        return view('master_items.single.index', $data);
-    }
+        $fotoName = null;
 
-    public function formSubmit(Request $request, $method, $id = 0)
-    {
-        if ($method == 'new') {
-            $data_item = new MasterItem;
-            $kode = MasterItem::count('id');
-            $kode = $kode + 1;
-            $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
-            sleep(3);
-        } else {
-            $data_item = MasterItem::find($id);
-            $kode = $data_item->kode;
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $fotoName = time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('uploads'), $fotoName);
         }
 
-        $data_item->nama = $request->nama;
-        $data_item->harga_beli = $request->harga_beli;
-        $data_item->laba = $request->laba;
-        $data_item->kode = $kode;
-        $data_item->supplier = $request->supplier;
-        $data_item->jenis = $request->jenis;
-        $data_item->save();
+        $harga_jual = $request->harga_beli + ($request->harga_beli * $request->laba / 100);
 
-        return redirect('master-items');
+        MasterItem::create([
+            'nama' => $request->nama,
+            'harga_beli' => $request->harga_beli,
+            'laba' => $request->laba,
+            'harga_jual' => $harga_jual,
+            'supplier_id' => $request->supplier_id,
+            'jenis_id' => $request->jenis_id,
+            'foto' => $fotoName,
+        ]);
+
+        return redirect()->route('master-items.index')
+            ->with('success', 'Data berhasil ditambahkan');
     }
 
-    public function delete($id)
+    public function edit($id)
     {
-        MasterItem::find($id)->delete();
-        return redirect('master-items');
+        $item = MasterItem::findOrFail($id);
+
+        return view('master_items.edit', [
+            'item' => $item,
+            'suppliers' => Supplier::all(),
+            'jenis' => Jenis::all()
+        ]);
     }
 
-    public function updateRandomData()
+    public function update(Request $request, $id)
     {
-        $data = MasterItem::get();
-        foreach($data as $item)
-        {
-            $kode = $item->id;
-            $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
+        $item = MasterItem::findOrFail($id);
 
-            $item->harga_beli = rand(100,1000000);
-            $item->laba = rand(10,99);
-            $item->kode = $kode;
-            $item->supplier = $this->getRandomSupplier();
-            $item->jenis = $this->getRandomJenis();
-            $item->save();
+        $request->validate([
+            'nama' => 'required|string',
+            'harga_beli' => 'required|numeric',
+            'laba' => 'required|numeric',
+            'supplier_id' => 'required|exists:suppliers,id',
+            'jenis_id' => 'required|exists:jenis,id',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ]);
+
+        $fotoName = $item->foto;
+
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $fotoName = time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('uploads'), $fotoName);
         }
+
+        $harga_jual = $request->harga_beli + ($request->harga_beli * $request->laba / 100);
+
+        $item->update([
+            'nama' => $request->nama,
+            'harga_beli' => $request->harga_beli,
+            'laba' => $request->laba,
+            'harga_jual' => $harga_jual,
+            'supplier_id' => $request->supplier_id,
+            'jenis_id' => $request->jenis_id,
+            'foto' => $fotoName,
+        ]);
+
+        return redirect()->route('master-items.index')
+            ->with('success', 'Data berhasil diupdate');
     }
 
-    private function getRandomSupplier()
+    public function destroy($id)
     {
-        $array = ['Tokopaedi','Bukulapuk','TokoBagas','E Commurz','Blublu'];
-        $random = rand(0,4);
-        return $array[$random];
-    }
+        $item = MasterItem::findOrFail($id);
 
-    private function getRandomJenis()
-    {
-        $array = ['Obat','Alkes','Matkes','Umum','ATK'];
-        $random = rand(0,4);
-        return $array[$random];
+        if ($item->foto && file_exists(public_path('uploads/' . $item->foto))) {
+            unlink(public_path('uploads/' . $item->foto));
+        }
+
+        $item->delete();
+
+        return redirect()->route('master-items.index')
+            ->with('success', 'Data berhasil dihapus');
     }
 }

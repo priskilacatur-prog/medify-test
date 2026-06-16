@@ -1,33 +1,60 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
-
-Route::get('/', function () {
-    return view('welcome');
-});
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MasterItemsController;
 
 Auth::routes();
 
-Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
-Route::get('/', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
-Route::get('/master-items', [App\Http\Controllers\MasterItemsController::class, 'index']);
-Route::get('/master-items/search', [App\Http\Controllers\MasterItemsController::class, 'search']);
-Route::get('/master-items/form/{method}/{id?}', [App\Http\Controllers\MasterItemsController::class, 'formView']);
-Route::post('/master-items/form/{method}/{id?}', [App\Http\Controllers\MasterItemsController::class, 'formSubmit']);
+/*
+|--------------------------------------------------------------------------
+| Home
+|--------------------------------------------------------------------------
+*/
+Route::get('/', [HomeController::class, 'index']);
+Route::get('/home', [HomeController::class, 'index']);
 
-Route::get('/master-items/view/{kode}', [App\Http\Controllers\MasterItemsController::class, 'singleView']);
-Route::get('/master-items/delete/{id}', [App\Http\Controllers\MasterItemsController::class, 'delete']);
+/*
+|--------------------------------------------------------------------------
+| Master Items (CRUD CLEAN)
+|--------------------------------------------------------------------------
+*/
 
+// INDEX
+Route::get('/master-items', [MasterItemsController::class, 'index'])
+    ->name('master-items.index');
 
-Route::get('/master-items/update-random-data', [App\Http\Controllers\MasterItemsController::class, 'updateRandomData']);
+// CREATE
+Route::get('/master-items/create', [MasterItemsController::class, 'create'])
+    ->name('master-items.create');
+
+Route::post('/master-items', [MasterItemsController::class, 'store'])
+    ->name('master-items.store');
+
+// EDIT
+Route::get('/master-items/{id}/edit', [MasterItemsController::class, 'edit'])
+    ->name('master-items.edit');
+
+Route::put('/master-items/{id}', [MasterItemsController::class, 'update'])
+    ->name('master-items.update');
+
+// DELETE (WAJIB pakai DELETE, bukan GET)
+Route::delete('/master-items/{id}', [MasterItemsController::class, 'destroy'])
+    ->name('master-items.destroy');
+
+/*
+|--------------------------------------------------------------------------
+| OPTIONAL FEATURES (kalau masih dipakai)
+|--------------------------------------------------------------------------
+*/
+
+// SEARCH
+Route::get('/master-items/search', [MasterItemsController::class, 'search'])
+    ->name('master-items.search');
+
+// DETAIL VIEW (kalau memang masih dipakai)
+Route::get('/master-items/view/{kode}', [MasterItemsController::class, 'singleView'])
+    ->name('master-items.view');
+
+// RANDOM UPDATE (opsional, untuk testing)
+Route::get('/master-items/update-random-data', [MasterItemsController::class, 'updateRandomData']);
